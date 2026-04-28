@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Budget Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      padding: 20px 0 16px;
+      color: #1a1a2e;
+    }
+
+    /* Saldo-Karte */
+    .summary-card {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: white;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 32px rgba(26,26,46,0.18);
+    }
+
+    .summary-label {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .balance {
+      font-size: 2.4rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .balance.positive { color: #4ade80; }
+    .balance.negative { color: #f87171; }
+    .balance.zero { color: white; }
+
+    .summary-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .summary-item {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .summary-item .amount {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .income-amount { color: #4ade80; }
+    .expense-amount { color: #f87171; }
+
+    /* Formular */
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #1a1a2e;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #666;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 1rem;
+      color: #1a1a2e;
+      background: #f9fafb;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #6366f1;
+      background: white;
+    }
+
+    .type-toggle {
+      display: flex;
+      gap: 8px;
+    }
+
+    .type-btn {
+      flex: 1;
+      padding: 12px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #f9fafb;
+      color: #666;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .type-btn.active-income {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #16a34a;
+    }
+
+    .type-btn.active-expense {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #dc2626;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .submit-btn:active { opacity: 0.85; }
+
+    /* Einträge-Liste */
+    .entries-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .clear-btn {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .entry-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .entry-item:last-child { border-bottom: none; }
+
+    .entry-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .entry-icon.income { background: #dcfce7; }
+    .entry-icon.expense { background: #fee2e2; }
+
+    .entry-info { flex: 1; min-width: 0; }
+
+    .entry-desc {
+      font-size: 0.95rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .entry-date {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .entry-amount {
+      font-size: 1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .entry-amount.income { color: #16a34a; }
+    .entry-amount.expense { color: #dc2626; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #d1d5db;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .delete-btn:active { color: #ef4444; }
+
+    .empty-state {
+      text-align: center;
+      color: #9ca3af;
+      padding: 32px 0;
+      font-size: 0.9rem;
+    }
+
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Budget Tracker</h1>
+
+    <!-- Saldo -->
+    <div class="summary-card">
+      <div class="summary-label">Aktueller Saldo</div>
+      <div class="balance" id="balance">CHF 0.00</div>
+      <div class="summary-row">
+        <div class="summary-item">
+          <div class="summary-label">Einnahmen</div>
+          <div class="amount income-amount" id="total-income">CHF 0.00</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Ausgaben</div>
+          <div class="amount expense-amount" id="total-expense">CHF 0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formular -->
+    <div class="card">
+      <div class="card-title">Neuer Eintrag</div>
+
+      <div class="form-group">
+        <label>Typ</label>
+        <div class="type-toggle">
+          <button class="type-btn active-income" id="btn-income" onclick="setType('income')">+ Einnahme</button>
+          <button class="type-btn" id="btn-expense" onclick="setType('expense')">- Ausgabe</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Beschreibung</label>
+        <input type="text" id="description" placeholder="z.B. Lohn, Miete, Einkauf..." maxlength="60">
+      </div>
+
+      <div class="form-group">
+        <label>Betrag (EUR)</label>
+        <input type="number" id="amount" placeholder="0.00" min="0.01" step="0.01">
+      </div>
+
+      <div class="form-group">
+        <label>Datum</label>
+        <input type="date" id="date">
+      </div>
+
+      <button class="submit-btn" onclick="addEntry()">Eintrag speichern</button>
+    </div>
+
+    <!-- Einträge -->
+    <div class="card">
+      <div class="entries-header">
+        <div class="card-title" style="margin-bottom:0">Einträge</div>
+        <button class="clear-btn" onclick="clearAll()">Alle löschen</button>
+      </div>
+      <div id="entries-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'budget_entries';
+    let entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let selectedType = 'income';
+
+    function setType(type) {
+      selectedType = type;
+      document.getElementById('btn-income').className = 'type-btn' + (type === 'income' ? ' active-income' : '');
+      document.getElementById('btn-expense').className = 'type-btn' + (type === 'expense' ? ' active-expense' : '');
+    }
+
+    function formatCHF(amount) {
+      return '€ ' + amount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatDate(dateStr) {
+      const [y, m, d] = dateStr.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function render() {
+      let income = 0, expense = 0;
+      entries.forEach(e => {
+        if (e.type === 'income') income += e.amount;
+        else expense += e.amount;
+      });
+      const balance = income - expense;
+
+      const balanceEl = document.getElementById('balance');
+      balanceEl.textContent = formatCHF(balance);
+      balanceEl.className = 'balance ' + (balance > 0 ? 'positive' : balance < 0 ? 'negative' : 'zero');
+
+      document.getElementById('total-income').textContent = formatCHF(income);
+      document.getElementById('total-expense').textContent = formatCHF(expense);
+
+      const list = document.getElementById('entries-list');
+
+      if (entries.length === 0) {
+        list.innerHTML = `<div class="empty-state"><div class="icon">📋</div>Noch keine Einträge vorhanden</div>`;
+        return;
+      }
+
+      const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+      list.innerHTML = sorted.map(e => `
+        <div class="entry-item">
+          <div class="entry-icon ${e.type}">${e.type === 'income' ? '↑' : '↓'}</div>
+          <div class="entry-info">
+            <div class="entry-desc">${escapeHtml(e.description)}</div>
+            <div class="entry-date">${formatDate(e.date)}</div>
+          </div>
+          <div class="entry-amount ${e.type}">${e.type === 'income' ? '+' : '-'}${formatCHF(e.amount)}</div>
+          <button class="delete-btn" onclick="deleteEntry(${e.id})" title="Löschen">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function addEntry() {
+      const desc = document.getElementById('description').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      const date = document.getElementById('date').value;
+
+      if (!desc) { alert('Bitte eine Beschreibung eingeben.'); return; }
+      if (!amount || amount <= 0) { alert('Bitte einen gültigen Betrag eingeben.'); return; }
+      if (!date) { alert('Bitte ein Datum wählen.'); return; }
+
+      entries.push({ id: Date.now(), type: selectedType, description: desc, amount, date });
+      save();
+      render();
+
+      document.getElementById('description').value = '';
+      document.getElementById('amount').value = '';
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('Eintrag löschen?')) return;
+      entries = entries.filter(e => e.id !== id);
+      save();
+      render();
+    }
+
+    function clearAll() {
+      if (!confirm('Alle Einträge löschen?')) return;
+      entries = [];
+      save();
+      render();
+    }
+
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+    render();
+  </script>
+</body>
+</html>
